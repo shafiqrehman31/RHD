@@ -64,6 +64,7 @@ interface SecretsStatus {
   smtpPort: number;
   smtpUserHint: string;
   smtpFromEmail: string;
+  serverlessRuntime?: boolean;
 }
 
 const LEAD_STATUS_OPTIONS: { value: LeadStatus; label: string }[] = [
@@ -695,7 +696,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ pipedriveDomain: integrationsForm.pipedriveDomain }),
+        body: JSON.stringify({
+          pipedriveDomain: integrationsForm.pipedriveDomain,
+          pipedriveApiToken: pipedriveTokenInput.trim() || undefined,
+        }),
       });
       const data = (await res.json()) as {
         connected?: boolean;
@@ -2015,7 +2019,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
                       className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#2E2B8C]"
                     />
                     <p className="text-[11px] text-slate-500 mt-1">
-                      Kept strictly in server memory. For persistent setup, add <code className="bg-slate-100 px-1 rounded">PIPEDRIVE_API_TOKEN</code> in AI Studio Secrets.
+                      {secretsStatus?.serverlessRuntime
+                        ? 'Running on Vercel serverless: set PIPEDRIVE_API_TOKEN and SMTP_* in Vercel Environment Variables for persistent live syncing.'
+                        : 'Kept strictly in server memory. For persistent setup, add PIPEDRIVE_API_TOKEN in Environment Variables / Secrets.'}
                     </p>
                   </div>
 
