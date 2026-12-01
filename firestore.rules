@@ -1,0 +1,370 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'falcondev60@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'websiteName', 'websiteUrl', 'address', 'phone', 'email', 'hours',
+        'lightLogoUrl', 'darkLogoUrl', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'websiteName', 'websiteUrl', 'address', 'phone', 'email', 'hours',
+        'lightLogoUrl', 'darkLogoUrl', 'faviconUrl', 'socialFacebook', 'socialInstagram',
+        'socialLinkedin', 'socialTwitter', 'updatedAt'
+      ]) &&
+      data.websiteName is string && data.websiteName.size() >= 2 && data.websiteName.size() <= 120 &&
+      data.websiteUrl is string && data.websiteUrl.size() >= 5 && data.websiteUrl.size() <= 250 &&
+      data.address is string && data.address.size() >= 5 && data.address.size() <= 250 &&
+      data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40 &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+      data.hours is string && data.hours.size() >= 2 && data.hours.size() <= 120 &&
+      data.lightLogoUrl is string && data.lightLogoUrl.size() >= 1 && data.lightLogoUrl.size() <= 350000 &&
+      data.darkLogoUrl is string && data.darkLogoUrl.size() >= 1 && data.darkLogoUrl.size() <= 350000 &&
+      isOptionalString(data, 'faviconUrl', 350000) &&
+      isOptionalString(data, 'socialFacebook', 250) &&
+      isOptionalString(data, 'socialInstagram', 250) &&
+      isOptionalString(data, 'socialLinkedin', 250) &&
+      isOptionalString(data, 'socialTwitter', 250) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCmsContent(data) {
+      return data.keys().hasAll([
+        'heroTagline', 'heroHeadline', 'heroSubheadline', 'heroCtaLabel',
+        'aboutHeadline', 'aboutBody', 'surveyorNote', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'heroTagline', 'heroHeadline', 'heroSubheadline', 'heroCtaLabel',
+        'aboutHeadline', 'aboutBody', 'surveyorNote',
+        'homeClaimsEyebrow', 'homeClaimsHeadline', 'homeClaimsSubheadline',
+        'homeProcessEyebrow', 'homeProcessHeadline',
+        'homeTestimonialsEyebrow', 'homeTestimonialsHeadline', 'homeAdvocacyEyebrow',
+        'claimsTagline', 'claimsHeadline', 'claimsSubheadline',
+        'claimsDiagramEyebrow', 'claimsDiagramHeadline',
+        'howItWorksTagline', 'howItWorksHeadline', 'howItWorksSubheadline',
+        'howItWorksSurveyorHeadline', 'howItWorksFaqHeadline',
+        'testimonialsTagline', 'testimonialsHeadline', 'testimonialsSubheadline',
+        'testimonialsCtaHeadline', 'testimonialsCtaSubheadline',
+        'aboutTagline', 'aboutHeroHeadline', 'aboutHeroSubheadline',
+        'eligibilityTagline', 'eligibilityHeadline', 'eligibilitySubheadline',
+        'contactTagline', 'contactHeadline', 'contactSubheadline',
+        'updatedAt'
+      ]) &&
+      data.heroTagline is string && data.heroTagline.size() >= 3 && data.heroTagline.size() <= 160 &&
+      data.heroHeadline is string && data.heroHeadline.size() >= 5 && data.heroHeadline.size() <= 180 &&
+      data.heroSubheadline is string && data.heroSubheadline.size() >= 10 && data.heroSubheadline.size() <= 600 &&
+      data.heroCtaLabel is string && data.heroCtaLabel.size() >= 2 && data.heroCtaLabel.size() <= 60 &&
+      data.aboutHeadline is string && data.aboutHeadline.size() >= 5 && data.aboutHeadline.size() <= 180 &&
+      data.aboutBody is string && data.aboutBody.size() >= 10 && data.aboutBody.size() <= 1500 &&
+      data.surveyorNote is string && data.surveyorNote.size() >= 10 && data.surveyorNote.size() <= 500 &&
+      isOptionalString(data, 'homeClaimsEyebrow', 120) &&
+      isOptionalString(data, 'homeClaimsHeadline', 180) &&
+      isOptionalString(data, 'homeClaimsSubheadline', 500) &&
+      isOptionalString(data, 'homeProcessEyebrow', 120) &&
+      isOptionalString(data, 'homeProcessHeadline', 180) &&
+      isOptionalString(data, 'homeTestimonialsEyebrow', 120) &&
+      isOptionalString(data, 'homeTestimonialsHeadline', 180) &&
+      isOptionalString(data, 'homeAdvocacyEyebrow', 120) &&
+      isOptionalString(data, 'claimsTagline', 160) &&
+      isOptionalString(data, 'claimsHeadline', 180) &&
+      isOptionalString(data, 'claimsSubheadline', 600) &&
+      isOptionalString(data, 'claimsDiagramEyebrow', 120) &&
+      isOptionalString(data, 'claimsDiagramHeadline', 180) &&
+      isOptionalString(data, 'howItWorksTagline', 160) &&
+      isOptionalString(data, 'howItWorksHeadline', 180) &&
+      isOptionalString(data, 'howItWorksSubheadline', 600) &&
+      isOptionalString(data, 'howItWorksSurveyorHeadline', 180) &&
+      isOptionalString(data, 'howItWorksFaqHeadline', 180) &&
+      isOptionalString(data, 'testimonialsTagline', 160) &&
+      isOptionalString(data, 'testimonialsHeadline', 180) &&
+      isOptionalString(data, 'testimonialsSubheadline', 600) &&
+      isOptionalString(data, 'testimonialsCtaHeadline', 180) &&
+      isOptionalString(data, 'testimonialsCtaSubheadline', 400) &&
+      isOptionalString(data, 'aboutTagline', 160) &&
+      isOptionalString(data, 'aboutHeroHeadline', 180) &&
+      isOptionalString(data, 'aboutHeroSubheadline', 600) &&
+      isOptionalString(data, 'eligibilityTagline', 160) &&
+      isOptionalString(data, 'eligibilityHeadline', 180) &&
+      isOptionalString(data, 'eligibilitySubheadline', 500) &&
+      isOptionalString(data, 'contactTagline', 160) &&
+      isOptionalString(data, 'contactHeadline', 180) &&
+      isOptionalString(data, 'contactSubheadline', 500) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDisrepairIssue(data) {
+      return data.keys().hasAll([
+        'label', 'shortLabel', 'summary', 'detailedGuide', 'legalBasis',
+        'symptoms', 'sortOrder', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'label', 'shortLabel', 'summary', 'detailedGuide', 'legalBasis',
+        'symptoms', 'sortOrder', 'updatedAt'
+      ]) &&
+      data.label is string && data.label.size() >= 2 && data.label.size() <= 120 &&
+      data.shortLabel is string && data.shortLabel.size() >= 2 && data.shortLabel.size() <= 60 &&
+      data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 500 &&
+      data.detailedGuide is string && data.detailedGuide.size() >= 10 && data.detailedGuide.size() <= 1500 &&
+      data.legalBasis is string && data.legalBasis.size() >= 5 && data.legalBasis.size() <= 400 &&
+      data.symptoms is list && data.symptoms.size() >= 1 && data.symptoms.size() <= 10 && data.symptoms[0] is string &&
+      data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFaq(data) {
+      return data.keys().hasAll(['question', 'answer', 'sortOrder', 'updatedAt']) &&
+      data.keys().hasOnly(['question', 'answer', 'sortOrder', 'updatedAt']) &&
+      data.question is string && data.question.size() >= 5 && data.question.size() <= 240 &&
+      data.answer is string && data.answer.size() >= 10 && data.answer.size() <= 1500 &&
+      data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll([
+        'name', 'location', 'landlordType', 'landlordContext',
+        'issue', 'compensation', 'repairOutcome', 'quote', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name', 'location', 'landlordType', 'landlordContext',
+        'issue', 'compensation', 'repairOutcome', 'quote', 'createdAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+      data.location is string && data.location.size() >= 2 && data.location.size() <= 100 &&
+      data.landlordType in ['council', 'housing_association'] &&
+      data.landlordContext is string && data.landlordContext.size() >= 3 && data.landlordContext.size() <= 150 &&
+      data.issue is string && data.issue.size() >= 3 && data.issue.size() <= 180 &&
+      data.compensation is string && data.compensation.size() >= 2 && data.compensation.size() <= 80 &&
+      data.repairOutcome is string && data.repairOutcome.size() >= 3 && data.repairOutcome.size() <= 240 &&
+      data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 800 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+        'referenceId', 'source', 'fullName', 'phone', 'email', 'postcode',
+        'landlordType', 'repairIssues', 'firstReported', 'status',
+        'emailNotificationStatus', 'pipedriveSynced', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'referenceId', 'source', 'fullName', 'phone', 'email', 'postcode',
+        'landlordType', 'repairIssues', 'firstReported', 'notes', 'status',
+        'emailNotificationStatus', 'emailNotificationPreview', 'pipedriveSynced',
+        'pipedriveDealId', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.referenceId is string && data.referenceId.size() >= 4 && data.referenceId.size() <= 40 && data.referenceId.matches('^RHD-[0-9A-Z]+$') &&
+      data.source in ['eligibility_form', 'contact_form'] &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+      data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 30 &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+      data.postcode is string && data.postcode.size() >= 2 && data.postcode.size() <= 20 &&
+      data.landlordType is string && data.landlordType.size() >= 2 && data.landlordType.size() <= 60 &&
+      data.repairIssues is list && data.repairIssues.size() >= 1 && data.repairIssues.size() <= 10 && data.repairIssues[0] is string &&
+      data.firstReported is string && data.firstReported.size() >= 2 && data.firstReported.size() <= 80 &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 1500)) &&
+      data.status in ['new', 'contacted', 'survey_booked', 'sent_to_pipedrive', 'qualified', 'archived'] &&
+      data.emailNotificationStatus in ['pending', 'sent', 'preview_logged', 'failed'] &&
+      (!('emailNotificationPreview' in data) || (data.emailNotificationPreview is string && data.emailNotificationPreview.size() <= 2000)) &&
+      data.pipedriveSynced is bool &&
+      (!('pipedriveDealId' in data) || (data.pipedriveDealId is string && data.pipedriveDealId.size() <= 60)) &&
+      (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 2000)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminSettings(data) {
+      return data.keys().hasAll([
+        'pipedriveDomain', 'pipedriveAutoSend', 'emailAutoSend',
+        'emailFromName', 'emailSubjectTemplate', 'emailBodyTemplate', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'pipedriveDomain', 'pipedrivePipelineId', 'pipedriveStageId',
+        'pipedriveAutoSend', 'emailAutoSend', 'emailFromName',
+        'emailSubjectTemplate', 'emailBodyTemplate', 'updatedAt'
+      ]) &&
+      data.pipedriveDomain is string && data.pipedriveDomain.size() <= 120 &&
+      (!('pipedrivePipelineId' in data) || (data.pipedrivePipelineId is string && data.pipedrivePipelineId.size() <= 40)) &&
+      (!('pipedriveStageId' in data) || (data.pipedriveStageId is string && data.pipedriveStageId.size() <= 40)) &&
+      data.pipedriveAutoSend is bool &&
+      data.emailAutoSend is bool &&
+      data.emailFromName is string && data.emailFromName.size() >= 2 && data.emailFromName.size() <= 120 &&
+      data.emailSubjectTemplate is string && data.emailSubjectTemplate.size() >= 3 && data.emailSubjectTemplate.size() <= 200 &&
+      data.emailBodyTemplate is string && data.emailBodyTemplate.size() >= 10 && data.emailBodyTemplate.size() <= 4000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+      data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+      data.role == 'admin' &&
+      data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /siteConfig/{docId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(docId) && isValidSiteConfig(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidSiteConfig(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'websiteName', 'websiteUrl', 'address', 'phone', 'email', 'hours',
+          'lightLogoUrl', 'darkLogoUrl', 'faviconUrl', 'socialFacebook', 'socialInstagram',
+          'socialLinkedin', 'socialTwitter', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /cms/{docId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(docId) && isValidCmsContent(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidCmsContent(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroTagline', 'heroHeadline', 'heroSubheadline', 'heroCtaLabel',
+          'aboutHeadline', 'aboutBody', 'surveyorNote',
+          'homeClaimsEyebrow', 'homeClaimsHeadline', 'homeClaimsSubheadline',
+          'homeProcessEyebrow', 'homeProcessHeadline',
+          'homeTestimonialsEyebrow', 'homeTestimonialsHeadline', 'homeAdvocacyEyebrow',
+          'claimsTagline', 'claimsHeadline', 'claimsSubheadline',
+          'claimsDiagramEyebrow', 'claimsDiagramHeadline',
+          'howItWorksTagline', 'howItWorksHeadline', 'howItWorksSubheadline',
+          'howItWorksSurveyorHeadline', 'howItWorksFaqHeadline',
+          'testimonialsTagline', 'testimonialsHeadline', 'testimonialsSubheadline',
+          'testimonialsCtaHeadline', 'testimonialsCtaSubheadline',
+          'aboutTagline', 'aboutHeroHeadline', 'aboutHeroSubheadline',
+          'eligibilityTagline', 'eligibilityHeadline', 'eligibilitySubheadline',
+          'contactTagline', 'contactHeadline', 'contactSubheadline',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /disrepairIssues/{issueId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(issueId) && isValidDisrepairIssue(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(issueId) && isValidDisrepairIssue(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'shortLabel', 'summary', 'detailedGuide', 'legalBasis',
+          'symptoms', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(issueId);
+    }
+
+    match /faqs/{faqId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(faqId) && isValidFaq(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(faqId) && isValidFaq(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'question', 'answer', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(faqId);
+    }
+
+    match /testimonials/{testimonialId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(testimonialId) && isValidTestimonial(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(testimonialId) && isValidTestimonial(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'location', 'landlordType', 'landlordContext',
+          'issue', 'compensation', 'repairOutcome', 'quote'
+        ]);
+      allow delete: if isAdmin() && isValidId(testimonialId);
+    }
+
+    match /leads/{leadId} {
+      // PII strictly isolated to authenticated verified Admins
+      allow get: if isAdmin() && isValidId(leadId);
+      allow list: if isAdmin();
+      // Public visitors can submit new leads with locked initial state & server timestamps
+      allow create: if isValidId(leadId) &&
+        isValidLead(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().pipedriveSynced == false &&
+        (!('pipedriveDealId' in incoming()) || incoming().pipedriveDealId == '') &&
+        (!('adminNotes' in incoming()) || incoming().adminNotes == '') &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      // Only admins can update status, notes, or Pipedrive sync state
+      allow update: if isAdmin() && isValidId(leadId) &&
+        isValidLead(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().referenceId == existing().referenceId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'emailNotificationStatus', 'emailNotificationPreview',
+          'pipedriveSynced', 'pipedriveDealId', 'adminNotes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(leadId);
+    }
+
+    match /adminSettings/{docId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(docId) && isValidAdminSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidAdminSettings(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'pipedriveDomain', 'pipedrivePipelineId', 'pipedriveStageId',
+          'pipedriveAutoSend', 'emailAutoSend', 'emailFromName',
+          'emailSubjectTemplate', 'emailBodyTemplate', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /admins/{uid} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+  }
+}
