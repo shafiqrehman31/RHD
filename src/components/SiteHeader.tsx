@@ -30,7 +30,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
 
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-40 text-slate-900">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 sm:h-24 lg:h-28 flex items-center justify-between gap-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-24 lg:h-28 flex items-center justify-between gap-4 sm:gap-6">
         <button
           type="button"
           onClick={() => handleNav('home')}
@@ -40,7 +40,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
           <img
             src={siteConfig.lightLogoUrl}
             alt={siteConfig.websiteName}
-            className="h-16 sm:h-20 lg:h-24 w-auto max-w-[240px] sm:max-w-[300px] lg:max-w-[360px] object-contain"
+            className="h-20 lg:h-24 w-auto max-w-[260px] sm:max-w-[300px] lg:max-w-[360px] object-contain"
           />
         </button>
 
