@@ -64,7 +64,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
               <img
                 src={siteConfig.darkLogoUrl}
                 alt={siteConfig.websiteName}
-                className="h-[100px] sm:h-24 lg:h-[116px] w-auto max-w-[320px] sm:max-w-[280px] lg:max-w-[336px] object-contain"
+                className="h-[125px] sm:h-[120px] lg:h-[145px] w-auto max-w-full sm:max-w-[350px] lg:max-w-[420px] object-contain"
               />
             </button>
             <p className="text-sm text-white/80 leading-relaxed">

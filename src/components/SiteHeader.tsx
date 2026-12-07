@@ -30,7 +30,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
 
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-40 text-slate-900">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-24 lg:h-28 flex items-center justify-between gap-4 sm:gap-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[116px] lg:h-[136px] flex items-center justify-between gap-3 sm:gap-5">
         <button
           type="button"
           onClick={() => handleNav('home')}
@@ -40,11 +40,11 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
           <img
             src={siteConfig.lightLogoUrl}
             alt={siteConfig.websiteName}
-            className="h-20 lg:h-24 w-auto max-w-[260px] sm:max-w-[300px] lg:max-w-[360px] object-contain"
+            className="h-[100px] lg:h-[120px] w-auto max-w-[calc(100vw-6.5rem)] sm:max-w-[360px] lg:max-w-[420px] xl:max-w-[450px] object-contain"
           />
         </button>
 
-        <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-700">
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-sm font-medium text-slate-700">
           {NAV_ITEMS.map((item) => {
             const active = currentPage === item.id;
             return (
