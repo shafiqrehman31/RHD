@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, ChevronDown, FileCheck2, Gavel, ShieldCheck } from 'lucide-react';
 import { IMAGES, LEGAL_PROCESS_STEPS, type PageRoute } from '../data/disrepairData';
 import { ResilientImage } from '../components/ResilientImage';
+import { FeeTransparencySection } from '../components/FeeTransparencySection';
 import { useSite } from '../context/SiteContext';
 
 interface HowItWorksPageProps {
@@ -118,6 +119,8 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
         </div>
       </section>
 
+      <FeeTransparencySection onNavigate={onNavigate} />
+
       <section className="py-14 sm:py-20 bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <h2 className="text-2xl sm:text-3xl font-bold text-[#2E2B8C] text-center">
@@ -153,7 +156,7 @@ export const HowItWorksPage: React.FC<HowItWorksPageProps> = ({ onNavigate }) =>
               onClick={() => onNavigate('check-eligibility')}
               className="inline-flex items-center gap-2 px-7 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#679917] hover:bg-[#568212] rounded-lg transition-colors cursor-pointer"
             >
-              {cmsContent.heroCtaLabel}
+              Free Check In 2 Minutes
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

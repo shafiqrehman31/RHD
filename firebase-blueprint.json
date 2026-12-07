@@ -11,6 +11,7 @@
         "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
         "email": { "type": "string", "minLength": 5, "maxLength": 160 },
         "hours": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sraNumber": { "type": "string", "maxLength": 40 },
         "lightLogoUrl": { "type": "string", "minLength": 1, "maxLength": 350000 },
         "darkLogoUrl": { "type": "string", "minLength": 1, "maxLength": 350000 },
         "faviconUrl": { "type": "string", "maxLength": 350000 },

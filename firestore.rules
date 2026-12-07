@@ -52,7 +52,7 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'websiteName', 'websiteUrl', 'address', 'phone', 'email', 'hours',
-        'lightLogoUrl', 'darkLogoUrl', 'faviconUrl', 'socialFacebook', 'socialInstagram',
+        'sraNumber', 'lightLogoUrl', 'darkLogoUrl', 'faviconUrl', 'socialFacebook', 'socialInstagram',
         'socialLinkedin', 'socialTwitter', 'updatedAt'
       ]) &&
       data.websiteName is string && data.websiteName.size() >= 2 && data.websiteName.size() <= 120 &&
@@ -61,6 +61,7 @@ service cloud.firestore {
       data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40 &&
       data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
       data.hours is string && data.hours.size() >= 2 && data.hours.size() <= 120 &&
+      isOptionalString(data, 'sraNumber', 40) &&
       data.lightLogoUrl is string && data.lightLogoUrl.size() >= 1 && data.lightLogoUrl.size() <= 350000 &&
       data.darkLogoUrl is string && data.darkLogoUrl.size() >= 1 && data.darkLogoUrl.size() <= 350000 &&
       isOptionalString(data, 'faviconUrl', 350000) &&
@@ -257,7 +258,7 @@ service cloud.firestore {
       allow update: if isAdmin() && isValidId(docId) && isValidSiteConfig(incoming()) && incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'websiteName', 'websiteUrl', 'address', 'phone', 'email', 'hours',
-          'lightLogoUrl', 'darkLogoUrl', 'faviconUrl', 'socialFacebook', 'socialInstagram',
+          'sraNumber', 'lightLogoUrl', 'darkLogoUrl', 'faviconUrl', 'socialFacebook', 'socialInstagram',
           'socialLinkedin', 'socialTwitter', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(docId);

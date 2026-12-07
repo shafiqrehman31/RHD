@@ -41,7 +41,8 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
   onOpenCookiePreferences,
 }) => {
   const { siteConfig } = useSite();
-  const showMobileStickyCta = currentPage !== 'check-eligibility';
+  const sraId = (siteConfig.sraNumber || '658942').trim();
+  const showMobileStickyCta = currentPage !== 'check-eligibility' && currentPage !== 'thank-you';
 
   const socials = [
     { label: 'Facebook', url: siteConfig.socialFacebook, Icon: FacebookIcon },
@@ -94,27 +95,27 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
             <h3 className="text-sm font-semibold text-white">Disrepair Claims</h3>
             <ul className="space-y-2 text-sm text-white/80">
               <li>
-                <button type="button" onClick={() => onNavigate('claims', 'damp_mould')} className="hover:underline cursor-pointer text-left">
+                <button type="button" onClick={() => onNavigate('damp-and-mould', 'damp_mould')} className="hover:underline cursor-pointer text-left">
                   Damp &amp; Black Mould
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('claims', 'active_leaks')} className="hover:underline cursor-pointer text-left">
+                <button type="button" onClick={() => onNavigate('leaks-and-water-damage', 'active_leaks')} className="hover:underline cursor-pointer text-left">
                   Active Leaks &amp; Water Damage
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('claims', 'broken_heating')} className="hover:underline cursor-pointer text-left">
+                <button type="button" onClick={() => onNavigate('broken-heating', 'broken_heating')} className="hover:underline cursor-pointer text-left">
                   Broken Heating &amp; Boilers
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('claims', 'faulty_electrics')} className="hover:underline cursor-pointer text-left">
+                <button type="button" onClick={() => onNavigate('faulty-electrics', 'faulty_electrics')} className="hover:underline cursor-pointer text-left">
                   Faulty Electrics &amp; Wiring
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('claims', 'structural_damage')} className="hover:underline cursor-pointer text-left">
+                <button type="button" onClick={() => onNavigate('structural-damage', 'structural_damage')} className="hover:underline cursor-pointer text-left">
                   Structural Damage
                 </button>
               </li>
@@ -182,21 +183,21 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
                 <Mail className="w-4 h-4 text-[#A3D64A] shrink-0" />
                 <span>{siteConfig.email}</span>
               </a>
-              <p className="text-xs text-white/70">{siteConfig.hours}</p>
+              <p className="text-xs font-semibold text-[#A3D64A]">{siteConfig.hours}</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('check-eligibility')}
               className="mt-2 inline-flex items-center justify-center px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#679917] hover:bg-[#568212] rounded-lg transition-colors cursor-pointer"
             >
-              Check Your Claim Free
+              Free Check In 2 Minutes
             </button>
           </div>
         </div>
 
         <div className="pt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs text-white/70">
-          <p>
-            © {new Date().getFullYear()} {siteConfig.websiteName}. Registered Office: {siteConfig.address}.
+          <p className="tabular-nums">
+            © {new Date().getFullYear()} {siteConfig.websiteName}. SRA Regulated Panel · SRA No. {sraId}. Registered Office: {siteConfig.address}.
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <button

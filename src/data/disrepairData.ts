@@ -1,17 +1,128 @@
+export type ProblemPageRoute =
+  | 'damp-and-mould'
+  | 'leaks-and-water-damage'
+  | 'broken-heating'
+  | 'faulty-electrics'
+  | 'structural-damage';
+
 export type PageRoute =
   | 'home'
   | 'claims'
+  | ProblemPageRoute
   | 'how-it-works'
   | 'testimonials'
   | 'about'
   | 'check-eligibility'
   | 'contact'
+  | 'thank-you'
   | 'privacy-policy'
   | 'cookie-policy'
   | 'terms'
   | 'complaints'
   | 'accessibility'
   | 'admin';
+
+export const PROBLEM_ROUTE_BY_ISSUE_ID: Record<string, ProblemPageRoute> = {
+  damp_mould: 'damp-and-mould',
+  active_leaks: 'leaks-and-water-damage',
+  broken_heating: 'broken-heating',
+  faulty_electrics: 'faulty-electrics',
+  structural_damage: 'structural-damage',
+};
+
+export const ISSUE_ID_BY_PROBLEM_ROUTE: Record<ProblemPageRoute, string> = {
+  'damp-and-mould': 'damp_mould',
+  'leaks-and-water-damage': 'active_leaks',
+  'broken-heating': 'broken_heating',
+  'faulty-electrics': 'faulty_electrics',
+  'structural-damage': 'structural_damage',
+};
+
+export interface ProblemLandingMeta {
+  issueId: string;
+  route: ProblemPageRoute;
+  eyebrow: string;
+  heroHeadline: string;
+  heroSubheadline: string;
+  seoTitle: string;
+  seoDescription: string;
+  diminutionLow: number;
+  diminutionHigh: number;
+  typicalBelongingsAllowance: number;
+}
+
+export const PROBLEM_LANDING_META: Record<ProblemPageRoute, ProblemLandingMeta> = {
+  'damp-and-mould': {
+    issueId: 'damp_mould',
+    route: 'damp-and-mould',
+    eyebrow: 'Damp & Black Mould Disrepair Claims · Section 11 & Awaab’s Law',
+    heroHeadline: 'Force Your Landlord to Fix Damp & Mould and Claim Compensation',
+    heroSubheadline:
+      'Councils and housing associations cannot blame structural damp or black mould on your lifestyle. Force permanent treatment and claim No Win No Fee compensation.',
+    seoTitle: 'Damp & Mould Disrepair Claims | Reclaim Housing Disrepair',
+    seoDescription:
+      'Free check in 2 minutes for council and housing association tenants with damp or black mould. Your landlord cannot evict you for claiming.',
+    diminutionLow: 0.25,
+    diminutionHigh: 0.45,
+    typicalBelongingsAllowance: 650,
+  },
+  'leaks-and-water-damage': {
+    issueId: 'active_leaks',
+    route: 'leaks-and-water-damage',
+    eyebrow: 'Active Leaks & Water Damage Claims · Section 11 Specialists',
+    heroHeadline: 'Stop Roof, Ceiling & Pipe Leaks and Claim Housing Compensation',
+    heroSubheadline:
+      'Ignored roof leaks, burst pipes, or dripping bathroom waste damage ceilings and electrics. We compel lasting landlord repairs and recover damages.',
+    seoTitle: 'Leaks & Water Damage Claims | Reclaim Housing Disrepair',
+    seoDescription:
+      'Force your council or housing association to fix roof, ceiling, and plumbing leaks on a No Win No Fee basis. Free check in 2 minutes.',
+    diminutionLow: 0.22,
+    diminutionHigh: 0.42,
+    typicalBelongingsAllowance: 700,
+  },
+  'broken-heating': {
+    issueId: 'broken_heating',
+    route: 'broken-heating',
+    eyebrow: 'Broken Heating & Hot Water Claims · Section 11(1)(c)',
+    heroHeadline: 'No Heating or Hot Water? Force Boiler Repairs & Claim Compensation',
+    heroSubheadline:
+      'Your landlord is legally required to keep space heating and hot water working properly. Temporary fan heaters are not an acceptable permanent fix.',
+    seoTitle: 'Broken Heating & Boiler Claims | Reclaim Housing Disrepair',
+    seoDescription:
+      'Claim repairs and No Win No Fee compensation for broken boilers, cold radiators, or missing hot water in council or housing association homes.',
+    diminutionLow: 0.25,
+    diminutionHigh: 0.48,
+    typicalBelongingsAllowance: 500,
+  },
+  'faulty-electrics': {
+    issueId: 'faulty_electrics',
+    route: 'faulty-electrics',
+    eyebrow: 'Faulty Electrics & Unsafe Wiring Claims · Section 11(1)(b)',
+    heroHeadline: 'Force Your Landlord to Fix Unsafe Electrics & Claim Damages',
+    heroSubheadline:
+      'Tripping fuse boxes, sparking sockets, and water-affected light fittings are urgent hazards. Our solicitors enforce rapid remedial works and compensation.',
+    seoTitle: 'Faulty Electrics Disrepair Claims | Reclaim Housing Disrepair',
+    seoDescription:
+      'No Win No Fee claims for unsafe wiring, tripping circuits, and broken sockets in council and housing association properties.',
+    diminutionLow: 0.2,
+    diminutionHigh: 0.38,
+    typicalBelongingsAllowance: 450,
+  },
+  'structural-damage': {
+    issueId: 'structural_damage',
+    route: 'structural-damage',
+    eyebrow: 'Structural Damage, Windows & Doors Claims · Section 11(1)(a)',
+    heroHeadline: 'Fix Cracked Walls, Rotten Windows & Doors and Claim Compensation',
+    heroSubheadline:
+      'Landlords must maintain walls, roofs, external doors, window frames, and staircases in safe, weatherproof condition.',
+    seoTitle: 'Structural Damage Disrepair Claims | Reclaim Housing Disrepair',
+    seoDescription:
+      'Compel your council or housing association to repair structural cracks, rotten windows, and broken doors while claiming No Win No Fee compensation.',
+    diminutionLow: 0.22,
+    diminutionHigh: 0.4,
+    typicalBelongingsAllowance: 600,
+  },
+};
 
 export const BRAND = {
   name: 'Reclaim Housing Disrepair',
@@ -20,7 +131,8 @@ export const BRAND = {
   address: '2 Exchange Quay, Manchester, M5 3EB',
   phone: '0800 048 9214',
   email: 'claims@reclaimhousingdisrepair.co.uk',
-  hours: 'Mon – Sat · 8:00am – 8:00pm',
+  hours: 'Mon to Sat, 8am to 8pm',
+  sraNumber: '658942',
   logoLightBg: '/assets/aistudio/Reclaim-Housing-Disrepair-Logo_ddfe7c73.png',
   logoDarkBg: '/assets/aistudio/Reclaim-Housing-Disrepair-White-Logo_fe350de4.png',
 };
@@ -32,6 +144,7 @@ export interface SiteConfig {
   phone: string;
   email: string;
   hours: string;
+  sraNumber?: string;
   lightLogoUrl: string;
   darkLogoUrl: string;
   faviconUrl?: string;
@@ -48,6 +161,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   phone: BRAND.phone,
   email: BRAND.email,
   hours: BRAND.hours,
+  sraNumber: BRAND.sraNumber,
   lightLogoUrl: BRAND.logoLightBg,
   darkLogoUrl: BRAND.logoDarkBg,
   faviconUrl: BRAND.logoLightBg,
@@ -526,24 +640,29 @@ export interface FaqItem {
 
 export const FAQS: FaqItem[] = [
   {
-    question: 'What does No Win No Fee actually mean for my housing claim?',
+    question: 'What does No Win No Fee mean, and what is the success fee?',
     answer:
-      'You pay nothing upfront to start your claim and nothing if your claim is unsuccessful. If we win your case, the landlord typically pays the majority of legal costs, and an agreed percentage (capped and explained clearly in writing before you sign) is deducted from your financial compensation.',
+      'You pay £0 upfront to begin your claim and £0 if your claim does not succeed (provided you co-operate honestly and do not deliberately mislead your solicitor). If you win, your landlord usually pays the majority of our basic legal costs, and an agreed capped success fee—between 25% and 35% inclusive of VAT depending on stage of settlement—is deducted from your financial compensation. Every fee cap is confirmed in writing before you instruct us.',
+  },
+  {
+    question: 'Is there an insurance cost (ATE insurance) and what is taken from compensation?',
+    answer:
+      'To protect you against having to pay your landlord’s legal costs if a litigated claim is lost, an After The Event (ATE) legal expenses insurance policy may be arranged on your behalf. If your claim is unsuccessful, you pay nothing for the ATE policy. If your claim wins and the policy was required, the ATE premium and any unrecovered legal disbursements/success fee (always capped and itemised upfront in your Conditional Fee Agreement) are deducted from your compensation.',
   },
   {
     question: 'Can my council or housing association evict me for making a disrepair claim?',
     answer:
-      'No. As a council or housing association tenant with a secure or assured tenancy, exercising your statutory rights under Section 11 of the Landlord and Tenant Act 1985 is legally protected. A social landlord cannot lawfully evict you for pursuing legitimate repairs.',
+      'No. As a council or housing association tenant with a secure or assured tenancy, exercising your statutory rights under Section 11 of the Landlord and Tenant Act 1985 is legally protected. Your landlord cannot lawfully evict you for pursuing legitimate repairs.',
   },
   {
     question: 'Do I need to have reported the disrepair to my landlord first?',
     answer:
-      'Yes, landlords must normally have had notice of the disrepair and a reasonable opportunity to fix it. If you have not yet reported the issue in writing, our advisors can guide you on sending a formal notice today so your legal timeline begins immediately.',
+      'Yes, landlords must normally have had notice of the disrepair and a reasonable opportunity to fix it. If you have not yet reported the issue in writing, our advisors can guide you on giving formal notice today so your legal timeline begins immediately.',
   },
   {
     question: 'How much compensation can I claim alongside getting repairs done?',
     answer:
-      'Compensation depends on the severity of the disrepair, how many rooms are affected, how long the landlord delayed after notice, and any damaged belongings or health impact. Awards typically represent a percentage reduction of your rent over the disrepair period plus special damages.',
+      'Compensation depends on the severity of the disrepair, how many rooms are affected, how long the landlord delayed after notice, and any damaged belongings or health impact. Awards typically represent 15% to 50% of your rent over the disrepair period plus special damages for ruined items.',
   },
   {
     question: 'How does Awaab’s Law affect damp and mould claims?',

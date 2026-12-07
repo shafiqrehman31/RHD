@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { type PageRoute } from '../data/disrepairData';
+import { ISSUE_ID_BY_PROBLEM_ROUTE, type PageRoute, type ProblemPageRoute } from '../data/disrepairData';
 import { useSite } from '../context/SiteContext';
 
 interface SiteHeaderProps {
@@ -22,6 +22,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
 }) => {
   const { siteConfig } = useSite();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isProblemPage = currentPage in ISSUE_ID_BY_PROBLEM_ROUTE;
 
   const handleNav = (page: PageRoute, issueId?: string) => {
     setMobileMenuOpen(false);
@@ -46,7 +47,9 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
 
         <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-sm font-medium text-slate-700">
           {NAV_ITEMS.map((item) => {
-            const active = currentPage === item.id;
+            const active =
+              currentPage === item.id ||
+              (item.id === 'claims' && (isProblemPage || Boolean(ISSUE_ID_BY_PROBLEM_ROUTE[currentPage as ProblemPageRoute])));
             return (
               <button
                 key={item.id}

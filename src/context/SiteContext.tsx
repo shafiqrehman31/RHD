@@ -95,7 +95,17 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (snap) => {
         if (snap.exists()) {
           const data = snap.data() as Partial<SiteConfig>;
-          setSiteConfig({ ...DEFAULT_SITE_CONFIG, ...data });
+          const normalizedHours =
+            !data.hours || data.hours === 'Mon – Sat · 8:00am – 8:00pm'
+              ? DEFAULT_SITE_CONFIG.hours
+              : data.hours;
+          const normalizedSra = data.sraNumber?.trim() || DEFAULT_SITE_CONFIG.sraNumber;
+          setSiteConfig({
+            ...DEFAULT_SITE_CONFIG,
+            ...data,
+            hours: normalizedHours,
+            sraNumber: normalizedSra,
+          });
         } else {
           setSiteConfig(DEFAULT_SITE_CONFIG);
         }
@@ -287,6 +297,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
           phone: DEFAULT_SITE_CONFIG.phone,
           email: DEFAULT_SITE_CONFIG.email,
           hours: DEFAULT_SITE_CONFIG.hours,
+          sraNumber: DEFAULT_SITE_CONFIG.sraNumber || '',
           lightLogoUrl: DEFAULT_SITE_CONFIG.lightLogoUrl,
           darkLogoUrl: DEFAULT_SITE_CONFIG.darkLogoUrl,
           faviconUrl: DEFAULT_SITE_CONFIG.faviconUrl || '',

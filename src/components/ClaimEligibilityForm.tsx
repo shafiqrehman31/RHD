@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Building2,
   Check,
-  CheckCircle2,
   Clock,
   CloudRain,
   Droplets,
@@ -13,7 +12,7 @@ import {
   Home,
   Loader2,
   Lock,
-  MailCheck,
+  Phone,
   ShieldCheck,
   UserCheck,
   Zap,
@@ -25,11 +24,13 @@ import {
 } from '../data/disrepairData';
 import { useSite } from '../context/SiteContext';
 import { submitLeadAndNotify } from '../utils/leadSubmission';
+import { THANK_YOU_STORAGE_KEY, type ThankYouSummary } from '../pages/ThankYouPage';
 
 export interface ClaimEligibilityFormProps {
   variant?: 'funnel' | 'portal';
   preselectedLandlord?: LandlordOption['id'] | null;
   preselectedIssue?: string | null;
+  onSubmitted?: (summary: ThankYouSummary) => void;
 }
 
 const ISSUE_ICONS: Record<string, React.ReactNode> = {
@@ -50,13 +51,15 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
   variant = 'funnel',
   preselectedLandlord = null,
   preselectedIssue = null,
+  onSubmitted,
 }) => {
   const { siteConfig, disrepairIssues } = useSite();
+  // Short Quiz flow: Step 1 = Problem Type, Step 2 = Landlord Type, Step 3 = Reported Status, Step 4 = Phone & Contact
   const [step, setStep] = useState<number>(1);
-  const [landlordType, setLandlordType] = useState<LandlordOption['id'] | null>(preselectedLandlord);
   const [selectedIssues, setSelectedIssues] = useState<string[]>(
     preselectedIssue ? [preselectedIssue] : []
   );
+  const [landlordType, setLandlordType] = useState<LandlordOption['id'] | null>(preselectedLandlord);
   const [reportDuration, setReportDuration] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState('');
@@ -64,26 +67,23 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
   const [email, setEmail] = useState('');
   const [postcode, setPostcode] = useState('');
   const [notes, setNotes] = useState('');
+  const [showNotes, setShowNotes] = useState(false);
   const [consent, setConsent] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
-  const [emailStatus, setEmailStatus] = useState<'sent' | 'preview_logged' | 'failed'>('preview_logged');
+
+  useEffect(() => {
+    if (preselectedIssue) {
+      setSelectedIssues([preselectedIssue]);
+      setStep(1);
+    }
+  }, [preselectedIssue]);
 
   useEffect(() => {
     if (preselectedLandlord) {
       setLandlordType(preselectedLandlord);
-      setStep(2);
     }
   }, [preselectedLandlord]);
-
-  useEffect(() => {
-    if (preselectedIssue) {
-      setSelectedIssues((prev) =>
-        prev.includes(preselectedIssue) ? prev : [...prev, preselectedIssue]
-      );
-    }
-  }, [preselectedIssue]);
 
   const toggleIssue = (id: string) => {
     setErrorMsg('');
@@ -92,25 +92,25 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
     );
   };
 
+  const handleNextFromStep1 = () => {
+    if (selectedIssues.length === 0) {
+      setErrorMsg('Please select at least one repair problem affecting your home.');
+      return;
+    }
+    setErrorMsg('');
+    setStep(2);
+  };
+
   const handleSelectLandlord = (id: LandlordOption['id']) => {
     setErrorMsg('');
     setLandlordType(id);
-    setStep(2);
+    setStep(3);
   };
 
   const handleSelectDuration = (id: string) => {
     setErrorMsg('');
     setReportDuration(id);
     setStep(4);
-  };
-
-  const handleNextFromStep2 = () => {
-    if (selectedIssues.length === 0) {
-      setErrorMsg('Please select at least one repair issue affecting your home.');
-      return;
-    }
-    setErrorMsg('');
-    setStep(3);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -120,22 +120,18 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
     const cleanName = fullName.trim();
     const cleanPhone = phone.replace(/\s+/g, '');
     const cleanEmail = email.trim();
-    const cleanPostcode = postcode.trim();
+    const cleanPostcode = postcode.trim() || 'UK';
 
-    if (cleanName.length < 2) {
-      setErrorMsg('Please enter your full name.');
-      return;
-    }
     if (!/^(\+44|0)[0-9]{9,10}$/.test(cleanPhone)) {
       setErrorMsg('Please enter a valid UK telephone or mobile number (e.g. 07700 900123).');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMsg('Please enter a valid email address.');
+    if (cleanName.length < 2) {
+      setErrorMsg('Please enter your full name.');
       return;
     }
-    if (cleanPostcode.length < 5) {
-      setErrorMsg('Please enter your UK property postcode.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMsg('Please enter a valid email address for your claim reference.');
       return;
     }
     if (!consent) {
@@ -163,12 +159,34 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
         notes,
         siteConfig,
       });
-      setEmailStatus(result.emailNotificationStatus);
-      setSubmittedRef(result.referenceId);
+
+      const summary: ThankYouSummary = {
+        referenceId: result.referenceId,
+        fullName: cleanName,
+        phone: phone.trim(),
+        email: cleanEmail,
+        landlordType: landlordLabel,
+        repairIssues: issueLabels,
+        firstReported: durationLabel,
+        emailNotificationStatus: result.emailNotificationStatus,
+      };
+
+      try {
+        sessionStorage.setItem(THANK_YOU_STORAGE_KEY, JSON.stringify(summary));
+      } catch {
+        // Ignore storage errors
+      }
+
+      if (onSubmitted) {
+        onSubmitted(summary);
+      } else {
+        window.history.pushState(null, '', '/thank-you');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
     } catch (err) {
       setErrorMsg(
         err instanceof Error
-          ? 'Could not save your assessment right now. Please try again or call our advice line.'
+          ? 'Could not save your assessment right now. Please try again or call 0800 048 9214.'
           : 'Submission error. Please try again.'
       );
     } finally {
@@ -176,116 +194,24 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
     }
   };
 
-  const handleReset = () => {
-    setSubmittedRef(null);
-    setStep(1);
-    setLandlordType(null);
-    setSelectedIssues([]);
-    setReportDuration(null);
-    setFullName('');
-    setPhone('');
-    setEmail('');
-    setPostcode('');
-    setNotes('');
-    setErrorMsg('');
-  };
-
   const selectedLandlordObj = LANDLORD_OPTIONS.find((l) => l.id === landlordType);
   const selectedDurationObj = REPORT_DURATIONS.find((d) => d.id === reportDuration);
-  const progressPercent = submittedRef ? 100 : (step / 4) * 100;
+  const progressPercent = (step / 4) * 100;
   const isPortal = variant === 'portal';
-
-  if (submittedRef) {
-    return (
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-900/12 p-6 sm:p-8">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#679917]/15 text-[#4F7810] flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#4F7810]">
-              Preliminary Eligibility Confirmed
-            </p>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#2E2B8C] mt-1">
-              Thank you, {fullName.split(' ')[0]}
-            </h3>
-            <p className="text-sm text-slate-600 mt-1">
-              Reference <span className="font-semibold text-slate-900 tabular-nums">{submittedRef}</span> · Free No Win No Fee Consultation
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-5 p-3.5 rounded-xl bg-[#EEF2FF] border border-[#2E2B8C]/15 flex items-center gap-3 text-xs sm:text-sm text-[#2E2B8C]">
-          <MailCheck className="w-5 h-5 text-[#679917] shrink-0" />
-          <span>
-            {emailStatus === 'sent'
-              ? `An instant confirmation email has been sent to ${email}.`
-              : `Your written claim reference confirmation for ${email} has been generated and logged with our legal team.`}
-          </span>
-        </div>
-
-        <div className="mt-5 bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-2.5 text-sm">
-          <div className="flex flex-wrap justify-between gap-2">
-            <span className="text-slate-500">Landlord Type</span>
-            <span className="font-semibold text-slate-900">{selectedLandlordObj?.label}</span>
-          </div>
-          <div className="flex flex-wrap justify-between gap-2">
-            <span className="text-slate-500">Reported Issues</span>
-            <span className="font-semibold text-slate-900 text-right">
-              {selectedIssues
-                .map((id) => disrepairIssues.find((r) => r.id === id)?.shortLabel)
-                .filter(Boolean)
-                .join(', ')}
-            </span>
-          </div>
-          <div className="flex flex-wrap justify-between gap-2">
-            <span className="text-slate-500">First Reported</span>
-            <span className="font-semibold text-slate-900">{selectedDurationObj?.label}</span>
-          </div>
-        </div>
-
-        <div className="mt-5 text-sm text-slate-600 leading-relaxed">
-          {landlordType === 'private' ? (
-            <p>
-              A housing disrepair advisor will call you on <strong className="text-slate-900">{phone}</strong> within 2 working hours to review your private tenancy agreement and Section 11 repair options.
-            </p>
-          ) : (
-            <p>
-              Your claim matches our Section 11 Landlord and Tenant Act 1985 criteria. A dedicated legal specialist will call you on <strong className="text-slate-900">{phone}</strong> within 2 working hours to arrange your free independent surveyor assessment.
-            </p>
-          )}
-        </div>
-
-        <div className="mt-6 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-slate-500 flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-[#4F7810]" />
-            No upfront cost · Zero obligation
-          </span>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="text-sm font-medium text-[#2E2B8C] hover:underline cursor-pointer"
-          >
-            Start another check
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-900/12 overflow-hidden">
       <div className="px-5 sm:px-7 py-5 bg-[#2E2B8C] text-white">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-medium text-white/80">
-              Free 60-Second Eligibility Check · No Win No Fee
+            <p className="text-xs font-semibold text-[#A3D64A]">
+              Free check in 2 minutes · Your landlord cannot evict you for claiming
             </p>
             <h3 className="text-lg sm:text-xl font-bold mt-0.5 leading-snug">
-              {step === 1 && 'Who is your landlord?'}
-              {step === 2 && 'What repair issues are you facing?'}
-              {step === 3 && 'When did you first report the issue?'}
-              {step === 4 && 'Where should we send your assessment?'}
+              {step === 1 && '1. What repair problem are you experiencing?'}
+              {step === 2 && '2. Who is your landlord?'}
+              {step === 3 && '3. Have you reported the repair to your landlord?'}
+              {step === 4 && '4. Where should our legal team call you?'}
             </h3>
           </div>
           <div className="text-right shrink-0">
@@ -304,59 +230,10 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
 
       <div className="p-5 sm:p-7">
         {step === 1 && (
-          <div className="space-y-3">
-            <p className="text-sm text-slate-600 mb-3">
-              Select your landlord type to check protection under Section 11 of the Landlord and Tenant Act 1985.
-            </p>
-            {preselectedIssue && (
-              <div className="mb-3 px-3.5 py-2.5 bg-[#679917]/10 rounded-xl text-xs font-medium text-[#4F7810]">
-                Pre-selected repair issue: {disrepairIssues.find((i) => i.id === preselectedIssue)?.label}
-              </div>
-            )}
-            {LANDLORD_OPTIONS.map((option) => {
-              const active = landlordType === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => handleSelectLandlord(option.id)}
-                  className={`w-full text-left p-4 border rounded-xl transition-all duration-150 flex items-center justify-between gap-4 cursor-pointer min-h-[64px] ${
-                    active
-                      ? 'border-[#2E2B8C] bg-[#2E2B8C]/5'
-                      : 'border-slate-200 hover:border-[#2E2B8C]/60 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-start gap-3.5">
-                    <div
-                      className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                        active ? 'bg-[#2E2B8C] text-white' : 'bg-[#2E2B8C]/8 text-[#2E2B8C]'
-                      }`}
-                    >
-                      {LANDLORD_ICONS[option.id]}
-                    </div>
-                    <div>
-                      <div className="font-semibold text-slate-900 text-sm sm:text-base">{option.label}</div>
-                      <div className="text-xs sm:text-sm text-slate-600 mt-0.5">{option.description}</div>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-slate-400 shrink-0" />
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {step === 2 && (
           <div>
-            <p className="text-sm text-slate-600 mb-4">
-              Select all disrepair issues currently affecting your home.
+            <p className="text-sm text-slate-600 mb-3.5">
+              Tap one or more issues in your home to start your quick claim quiz.
             </p>
-
-            {landlordType === 'private' && (
-              <div className="mb-4 p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-700">
-                <strong className="text-[#2E2B8C]">Private Tenant Note:</strong> We specialise in council and housing association claims, and also screen private landlord claims where severe Section 11 disrepair persists after written notice.
-              </div>
-            )}
 
             <div className={`grid gap-2.5 ${isPortal ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
               {disrepairIssues.map((issue) => {
@@ -405,25 +282,66 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
               </p>
             )}
 
-            <div className="mt-5 flex items-center justify-between gap-3">
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={handleNextFromStep1}
+                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#679917] hover:bg-[#568212] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Continue Quiz
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600 mb-3">
+              Select your landlord type to confirm Section 11 tenancy protection.
+            </p>
+            {LANDLORD_OPTIONS.map((option) => {
+              const active = landlordType === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => handleSelectLandlord(option.id)}
+                  className={`w-full text-left p-4 border rounded-xl transition-all duration-150 flex items-center justify-between gap-4 cursor-pointer min-h-[64px] ${
+                    active
+                      ? 'border-[#2E2B8C] bg-[#2E2B8C]/5'
+                      : 'border-slate-200 hover:border-[#2E2B8C]/60 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                        active ? 'bg-[#2E2B8C] text-white' : 'bg-[#2E2B8C]/8 text-[#2E2B8C]'
+                      }`}
+                    >
+                      {LANDLORD_ICONS[option.id]}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-slate-900 text-sm sm:text-base">{option.label}</div>
+                      <div className="text-xs sm:text-sm text-slate-600 mt-0.5">{option.description}</div>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-5 h-5 text-slate-400 shrink-0" />
+                </button>
+              );
+            })}
+
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => {
                   setErrorMsg('');
                   setStep(1);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-slate-700 hover:text-slate-900 border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back
-              </button>
-              <button
-                type="button"
-                onClick={handleNextFromStep2}
-                className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#679917] hover:bg-[#568212] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Continue
-                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -432,8 +350,13 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
         {step === 3 && (
           <div>
             <p className="text-sm text-slate-600 mb-4">
-              How long ago did you first report these repair issues to your landlord?
+              Have you reported these repairs to your landlord? Tap the closest option.
             </p>
+            {landlordType === 'private' && (
+              <div className="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700">
+                <strong className="text-[#2E2B8C]">Private Tenant Note:</strong> We focus on council and housing association claims, and also screen severe private landlord claims after written notice.
+              </div>
+            )}
             <div className="grid sm:grid-cols-2 gap-2.5">
               {REPORT_DURATIONS.map((dur) => {
                 const active = reportDuration === dur.id;
@@ -480,8 +403,8 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
               <div className="text-xs sm:text-sm text-slate-800">
                 <span className="font-semibold text-[#2E2B8C]">
                   {selectedDurationObj?.priorityLevel === 'advisory'
-                    ? 'Free Notice & Legal Guidance Available:'
-                    : 'Strong Qualifying Indicators:'}
+                    ? 'Free Notice & Legal Guidance Ready:'
+                    : 'Great news — strong qualifying indicators:'}
                 </span>{' '}
                 {selectedLandlordObj?.label} · {selectedIssues.length} issue
                 {selectedIssues.length === 1 ? '' : 's'} · {selectedDurationObj?.label}
@@ -489,6 +412,24 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
             </div>
 
             <div className="grid sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor={`phone-${variant}`} className="block text-xs font-semibold text-slate-700 mb-1">
+                  UK Phone Number * <span className="font-normal text-slate-500">(for callback)</span>
+                </label>
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    id={`phone-${variant}`}
+                    type="tel"
+                    required
+                    placeholder="e.g. 07700 900123"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-[#2E2B8C]"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label htmlFor={`name-${variant}`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Full Name *
@@ -505,23 +446,8 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
               </div>
 
               <div>
-                <label htmlFor={`phone-${variant}`} className="block text-xs font-semibold text-slate-700 mb-1">
-                  UK Phone Number *
-                </label>
-                <input
-                  id={`phone-${variant}`}
-                  type="tel"
-                  required
-                  placeholder="e.g. 07700 900123"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-[#2E2B8C]"
-                />
-              </div>
-
-              <div>
                 <label htmlFor={`email-${variant}`} className="block text-xs font-semibold text-slate-700 mb-1">
-                  Email Address *
+                  Email Address * <span className="font-normal text-slate-500">(sends reference)</span>
                 </label>
                 <input
                   id={`email-${variant}`}
@@ -536,12 +462,11 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
 
               <div>
                 <label htmlFor={`postcode-${variant}`} className="block text-xs font-semibold text-slate-700 mb-1">
-                  Property Postcode *
+                  Property Postcode <span className="font-normal text-slate-500">(optional)</span>
                 </label>
                 <input
                   id={`postcode-${variant}`}
                   type="text"
-                  required
                   placeholder="e.g. M5 3EB"
                   value={postcode}
                   onChange={(e) => setPostcode(e.target.value.toUpperCase())}
@@ -550,19 +475,29 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
               </div>
             </div>
 
-            <div>
-              <label htmlFor={`notes-${variant}`} className="block text-xs font-semibold text-slate-700 mb-1">
-                Brief Description (Optional)
-              </label>
-              <textarea
-                id={`notes-${variant}`}
-                rows={2}
-                placeholder="e.g. Black mould in two bedrooms and boiler fault since January..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-[#2E2B8C]"
-              />
-            </div>
+            {showNotes ? (
+              <div>
+                <label htmlFor={`notes-${variant}`} className="block text-xs font-semibold text-slate-700 mb-1">
+                  Extra Notes (Optional)
+                </label>
+                <textarea
+                  id={`notes-${variant}`}
+                  rows={2}
+                  placeholder="e.g. Black mould in two bedrooms and boiler fault..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-[#2E2B8C]"
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowNotes(true)}
+                className="text-xs font-semibold text-[#2E2B8C] hover:underline cursor-pointer"
+              >
+                + Add extra repair notes (optional)
+              </button>
+            )}
 
             <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
               <input
@@ -572,7 +507,7 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
                 className="mt-0.5 rounded border-slate-300 text-[#2E2B8C] focus:ring-[#2E2B8C]"
               />
               <span>
-                I agree to {siteConfig.websiteName} contacting me by phone or email for a free, confidential consultation regarding my housing disrepair claim.
+                I agree to {siteConfig.websiteName} contacting me by phone or email for a free, confidential No Win No Fee consultation.
               </span>
             </label>
 
@@ -603,11 +538,11 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Submitting...
+                    Checking &amp; Submitting...
                   </>
                 ) : (
                   <>
-                    Request Free Consultation
+                    Get Free Assessment
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -617,11 +552,14 @@ export const ClaimEligibilityForm: React.FC<ClaimEligibilityFormProps> = ({
         )}
 
         <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1">
+            <Lock className="w-3.5 h-3.5 text-[#4F7810]" />
+            Confidential
+          </span>
+          <span aria-hidden="true">·</span>
           <span>No Win, No Fee</span>
           <span aria-hidden="true">·</span>
-          <span>100% Confidential</span>
-          <span aria-hidden="true">·</span>
-          <span>Section 11 Specialists</span>
+          <span className="tabular-nums">SRA No. {siteConfig.sraNumber || '658942'}</span>
         </div>
       </div>
     </div>

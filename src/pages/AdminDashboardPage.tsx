@@ -603,6 +603,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
         phone: brandingForm.phone.trim(),
         email: brandingForm.email.trim(),
         hours: brandingForm.hours.trim(),
+        sraNumber: (brandingForm.sraNumber || '').trim(),
         lightLogoUrl: brandingForm.lightLogoUrl.trim(),
         darkLogoUrl: brandingForm.darkLogoUrl.trim(),
         faviconUrl: (brandingForm.faviconUrl || '').trim(),
@@ -1784,14 +1785,25 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#2E2B8C]"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Opening Hours</label>
                   <input
                     type="text"
                     required
                     value={brandingForm.hours}
                     onChange={(e) => setBrandingForm((p) => ({ ...p, hours: e.target.value }))}
+                    placeholder="Mon to Sat, 8am to 8pm"
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#2E2B8C]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">SRA Regulation Number</label>
+                  <input
+                    type="text"
+                    value={brandingForm.sraNumber || ''}
+                    onChange={(e) => setBrandingForm((p) => ({ ...p, sraNumber: e.target.value }))}
+                    placeholder="e.g. 658942"
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#2E2B8C] tabular-nums"
                   />
                 </div>
               </div>

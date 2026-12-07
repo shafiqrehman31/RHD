@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Scale } from 'lucide-react';
-import { IMAGES, type PageRoute } from '../data/disrepairData';
+import {
+  IMAGES,
+  PROBLEM_ROUTE_BY_ISSUE_ID,
+  type PageRoute,
+} from '../data/disrepairData';
 import { ResilientImage } from '../components/ResilientImage';
 import { PropertyDisrepairDiagram } from '../components/PropertyDisrepairDiagram';
+import { ClaimCalculator } from '../components/ClaimCalculator';
+import { FeeTransparencySection } from '../components/FeeTransparencySection';
 import { useSite } from '../context/SiteContext';
 
 interface DisrepairClaimsPageProps {
@@ -24,6 +30,7 @@ export const DisrepairClaimsPage: React.FC<DisrepairClaimsPageProps> = ({
   }, [initialIssueId, disrepairIssues]);
 
   const activeIssue = disrepairIssues.find((i) => i.id === selectedId) ?? disrepairIssues[0];
+  const dedicatedRoute = PROBLEM_ROUTE_BY_ISSUE_ID[activeIssue.id] || 'claims';
 
   return (
     <div>
@@ -112,10 +119,15 @@ export const DisrepairClaimsPage: React.FC<DisrepairClaimsPageProps> = ({
                 </ul>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
-                <span className="text-xs sm:text-sm text-slate-500">
-                  No Win No Fee · Free RICS Surveyor Inspection
-                </span>
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate(dedicatedRoute, activeIssue.id)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#2E2B8C] border border-[#2E2B8C]/30 hover:bg-[#EEF2FF] rounded-lg transition-colors cursor-pointer"
+                >
+                  View Dedicated {activeIssue.shortLabel} Page
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('check-eligibility', activeIssue.id)}
@@ -130,6 +142,11 @@ export const DisrepairClaimsPage: React.FC<DisrepairClaimsPageProps> = ({
         </div>
       </section>
 
+      <ClaimCalculator
+        defaultIssueId={activeIssue.id}
+        onStartClaim={(page, id) => onNavigate(page, id)}
+      />
+
       <section className="py-14 sm:py-20 bg-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-10">
@@ -143,6 +160,8 @@ export const DisrepairClaimsPage: React.FC<DisrepairClaimsPageProps> = ({
           </div>
         </div>
       </section>
+
+      <FeeTransparencySection onNavigate={onNavigate} />
     </div>
   );
 };
