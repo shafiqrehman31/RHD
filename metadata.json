@@ -1,0 +1,8 @@
+{
+  "name": "Reclaim Housing Disrepair",
+  "description": "Specialist UK housing disrepair law firm helping council and housing association tenants force repairs and claim No Win No Fee compensation under Section 11 of the Landlord and Tenant Act 1985.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
